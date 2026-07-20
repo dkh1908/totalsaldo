@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard & Pengeluaran</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f8f9fa;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    h1 {
+      text-align: center;
+      color: #212529;
+      font-size: 24px;
+      margin-bottom: 25px;
+    }
+    .saldo-box {
+      background: #fff;
+      padding: 15px 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-left: 5px solid #007bff;
+    }
+    .saldo-box.total {
+      border-left: 5px solid #28a745;
+      background: #e8f5e9;
+    }
+    .saldo-box h3 { margin: 0; font-size: 15px; color: #495057; }
+    .saldo-box p { margin: 0; font-size: 18px; font-weight: bold; color: #212529; }
+    
+    .card {
+      background: #ffffff;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      margin-top: 25px;
+    }
+    h2 { font-size: 18px; color: #dc3545; margin-top: 0; margin-bottom: 20px; }
+    .form-group { margin-bottom: 15px; }
+    label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 14px; color: #495057; }
+    input, select { width: 100%; padding: 10px; border: 1px solid #ced4da; border-radius: 6px; box-sizing: border-box; font-size: 15px; }
+    button { width: 100%; padding: 12px; color: white; border: none; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; background-color: #dc3545; }
+    button:hover { background-color: #c82333; }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Dashboard Saldo DKH SHOP</h1>
+    
+    <div class="saldo-box"><h3>Order Kuota</h3><p id="txtKuota">Rp0</p></div>
+    <div class="saldo-box"><h3>Bank BRI</h3><p id="txtBri">Rp0</p></div>
+    <div class="saldo-box"><h3>Bank Seabank</h3><p id="txtSeabank">Rp0</p></div>
+    <div class="saldo-box"><h3>Uang Tunai</h3><p id="txtTunai">Rp0</p></div>
+    <div class="saldo-box total"><h3>Total Keuangan</h3><p id="txtTotal">Rp0</p></div>
+
+    <div class="card">
+      <h2>Catat Rekap Pengeluaran</h2>
+      <form id="formPengeluaran">
+        <div class="form-group">
+          <label for="sumberDana">Potong Saldo Dari</label>
+          <select id="sumberDana" required>
+            <option value="orderKuota">Order Kuota</option>
+            <option value="bankBri">Bank BRI</option>
+            <option value="bankSeabank">Bank Seabank</option>
+            <option value="tunai">Uang Tunai</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="nominalKeluar">Nominal Pengeluaran (Rp)</label>
+          <input type="number" id="nominalKeluar" required placeholder="Contoh: 50000">
+        </div>
+        <div class="form-group">
+          <label for="keteranganKeluar">Keterangan / Keperluan</label>
+          <input type="text" id="keteranganKeluar" required placeholder="Contoh: Beli Makan / Iklan">
+        </div>
+        <button type="submit" id="btnKeluar">Kurangi Saldo & Simpan</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ====================================================================
+    // TEMPEL URL APLIKASI WEB DARI GOOGLE APPS SCRIPT ANDA DI SINI
+    // ====================================================================
+    const GASS_URL = "https://script.google.com/macros/s/AKfycbwAoiY6ZWCasCex5SXUUmdpSyTUg11LwOM-EdcV_O5fh-WflwCoskbCRsI0-weyyMCr/exec";
+    // ====================================================================
+
+    function formatRupiah(angka) { return "Rp" + Number(angka).toLocaleString('id-ID'); }
+
+    // Fungsi mengambil saldo terbaru dari Google Sheets saat web dibuka
+    function muatDataSaldo() {
+      fetch(GASS_URL)
+        .then(res => res.json())
+        .then(data => {
+          document.getElementById("txtKuota").innerText = formatRupiah(data.orderKuota);
+          document.getElementById("txtBri").innerText = formatRupiah(data.bankBri);
+          document.getElementById("txtSeabank").innerText = formatRupiah(data.bankSeabank);
+          document.getElementById("txtTunai").innerText = formatRupiah(data.tunai);
+          document.getElementById("txtTotal").innerText = formatRupiah(data.totalKeuangan);
+        });
+    }
+
+    window.onload = muatDataSaldo;
+
+    // Logika ketika form pengeluaran disubmit
+    document.getElementById("formPengeluaran").addEventListener("submit", function(e) {
+      e.preventDefault();
+      let btn = document.getElementById("btnKeluar");
+      btn.innerText = "Memproses...";
+      btn.disabled = true;
+
+      let data = {
+        action: "rekap_pengeluaran",
+        sumber: document.getElementById("sumberDana").value,
+        nominal: document.getElementById("nominalKeluar").value,
+        keterangan: document.getElementById("keteranganKeluar").value
+      };
+
+      fetch(GASS_URL, { method: "POST", body: JSON.stringify(data), mode: "no-cors" })
+        .then(() => {
+          alert("Pengeluaran berhasil dicatat! Saldo otomatis terpotong.");
+          document.getElementById("formPengeluaran").reset();
+          btn.innerText = "Kurangi Saldo & Simpan";
+          btn.disabled = false;
+          setTimeout(muatDataSaldo, 2000); // Refresh saldo setelah 2 detik
+        });
+    });
+  </script>
+</body>
+</html>
